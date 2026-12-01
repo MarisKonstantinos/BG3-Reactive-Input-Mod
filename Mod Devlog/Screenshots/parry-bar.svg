@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 56" width="1000" height="56" role="img" aria-label="Concept sketch of the parry bar: a black track with a green zone, a small yellow zone on each side of it, and a line moving from right to left">
+  <rect x="1" y="1" width="998" height="54" rx="5" fill="#1a2420" stroke="#5a6860" stroke-width="2"/>
+  <rect x="220" y="2" width="40" height="52" fill="#e3b341"/>
+  <rect x="260" y="2" width="140" height="52" fill="#2fa874"/>
+  <rect x="400" y="2" width="40" height="52" fill="#e3b341"/>
+  <rect x="330" y="2" width="4" height="52" fill="#ffffff">
+    <animate attributeName="x" from="996" to="0" dur="3.2s" repeatCount="indefinite"/>
+  </rect>
+</svg>
