@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BG3 Parry Mod Devblog</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column. The masthead's only graphic is the parry bar the mod is about;
+   entries are ruled sections with a fixed set of fields, not cards. */
+:root {
+  --bg: #f4f6f3;
+  --fg: #1a2420;
+  --muted: #5a6860;
+  --line: #d5ddd7;
+  --accent: #17704f;
+  --accent-soft: #dff0e6;
+  --warn: #8f5200;
+  --warn-soft: #f6e8cc;
+  --track: #1a2420;
+  --bar-line: #ffffff;
+  --yellow: #e3b341;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101512;
+    --fg: #e6ece8;
+    --muted: #94a39b;
+    --line: #2a342e;
+    --accent: #4fd09b;
+    --accent-soft: #173326;
+    --warn: #e0a64a;
+    --warn-soft: #33280f;
+    --track: #060807;
+    --bar-line: #ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101512;
+  --fg: #e6ece8;
+  --muted: #94a39b;
+  --line: #2a342e;
+  --accent: #4fd09b;
+  --accent-soft: #173326;
+  --warn: #e0a64a;
+  --warn-soft: #33280f;
+  --track: #060807;
+  --bar-line: #ffffff;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.65 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 4rem;
+}
+.wrap { max-width: 44rem; margin: 0 auto; }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+/* Masthead */
+.eyebrow { font: 500 0.78rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+h1 { font: 700 clamp(1.9rem, 5vw, 2.6rem)/1.12 var(--font-display); letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
+.lede { font-size: 1.1rem; color: var(--muted); margin: 0; max-width: 36rem; }
+
+.bar { position: relative; height: 2.25rem; margin: 2rem 0 0.7rem; background: var(--track); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.zone { position: absolute; top: 0; bottom: 0; left: 26%; width: 14%; background: var(--accent); }
+.zone-y { position: absolute; top: 0; bottom: 0; width: 4%; background: var(--yellow); }
+.zone-y.l { left: 22%; }
+.zone-y.r { left: 40%; }
+.sweep { position: absolute; top: 0; bottom: 0; left: 100%; width: 3px; background: var(--bar-line); animation: sweep 3.2s linear infinite; }
+@keyframes sweep { from { left: 100%; } to { left: 0; } }
+@media (prefers-reduced-motion: reduce) { .sweep { animation: none; left: 33%; } }
+
+.chain { font: 500 0.85rem/1.5 var(--font-mono); margin: 0; overflow-wrap: anywhere; }
+.chain b { color: var(--accent); font-weight: 500; }
+.chainnote { font-size: 0.85rem; color: var(--muted); margin: 0.35rem 0 0; max-width: 36rem; }
+
+/* Legend and draft note */
+.legend { margin: 2.25rem 0 0; display: grid; gap: 0.6rem; font-size: 0.92rem; color: var(--muted); }
+.legend p { margin: 0; display: flex; gap: 0.7rem; align-items: baseline; }
+.draftnote { margin: 1.25rem 0 0; font-size: 0.88rem; color: var(--muted); }
+.draftnote em { font-style: italic; }
+
+.tag { display: inline-block; font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.35rem 0.5rem; border-radius: 3px; white-space: nowrap; }
+.tag.observed { background: var(--accent-soft); color: var(--accent); }
+.tag.suspected { background: var(--warn-soft); color: var(--warn); }
+
+/* Contents */
+.sect { font: 700 0.8rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 3rem 0 0.4rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sect span { font-weight: 400; }
+.toc { list-style: none; margin: 0; padding: 0; }
+.toc li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+.toc a { display: flex; gap: 0.9rem; text-decoration: none; min-width: 0; }
+.toc a:hover .t { text-decoration: underline; }
+.n { font: 500 0.85rem/1.65 var(--font-mono); color: var(--accent); min-width: 1.1rem; }
+
+.pill { font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; padding: 0.35rem 0.55rem; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.draft { color: var(--warn); border-color: var(--warn); }
+.pill.done { color: var(--accent); border-color: var(--accent); }
+
+/* Entries */
+.entry { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 1.75rem; scroll-margin-top: 1.5rem; }
+.ehead { display: flex; gap: 0.9rem; align-items: baseline; flex-wrap: wrap; }
+.ehead h2 { font: 700 1.4rem/1.25 var(--font-display); margin: 0; flex: 1 1 14rem; min-width: 0; text-wrap: balance; }
+.ehead .n { font-size: 1rem; }
+.meta { font: 400 0.8rem/1.4 var(--font-mono); color: var(--muted); margin: 0.5rem 0 0 2rem; }
+.fields { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1.1rem 1.25rem; margin: 1.5rem 0 0; }
+.fields dt { font: 500 0.78rem/1.9 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.fields dd { margin: 0; min-width: 0; }
+.fields dd p { margin: 0; }
+.fields dd ul { margin: 0; padding-left: 1.2rem; }
+.fields dd li + li { margin-top: 0.3rem; }
+.fields dd.ph { color: var(--muted); font-style: italic; }
+.meta.ph { font-style: italic; }
+@media (max-width: 36rem) {
+  .fields { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  .fields dt { margin-top: 0.9rem; }
+  .meta { margin-left: 0; }
+}
+
+/* Figures: the image keeps a white ground so it reads the same in both themes */
+.fig { margin: 1.1rem 0 0; }
+.fig img { display: block; width: 100%; max-width: 34rem; height: auto; background: #ffffff; border: 1px solid var(--line); border-radius: 4px; }
+.fig figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 0.5rem; }
+
+/* Footer blocks */
+.endblock { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 1.5rem; }
+.endblock h2 { font: 700 1.2rem/1.3 var(--font-display); margin: 0 0 0.6rem; }
+.endblock p { margin: 0; }
+.endblock ul { margin: 0; padding-left: 1.2rem; }
+.endblock li + li { margin-top: 0.3rem; }
+.endblock a { color: var(--accent); text-underline-offset: 3px; }
+.endblock .ph { color: var(--muted); font-style: italic; }
+</style>
+
+</head><body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Thesis devblog</p>
+    <h1>Building a parry-dodge mod for Baldur's Gate 3</h1>
+    <p class="lede">Notes from modding BG3's turn-based combat: what I tried, what I observed, and what I still only suspect.</p>
+
+    <div class="bar" role="img" aria-label="Concept sketch of the parry bar: a black track with a green zone, a small yellow zone on each side of it, and a line moving from right to left">
+      <div class="zone-y l"></div>
+      <div class="zone"></div>
+      <div class="zone-y r"></div>
+      <div class="sweep"></div>
+    </div>
+    <p class="chain">TurnStarted → StartAttack → <b>dodge window</b> → AttackedBy</p>
+    <p class="chainnote">Concept sketch. The bar is not built yet. The event names are the ones I logged in the console, and the dodge window is where the mod pauses combat.</p>
+
+    <section class="legend" aria-label="How to read the entries">
+      <p><span class="tag observed">Observed</span><span>I saw it myself, in my own tests, console output or reading.</span></p>
+      <p><span class="tag suspected">Suspected</span><span>A hypothesis I have not confirmed yet.</span></p>
+    </section>
+    <p class="draftnote">Draft in progress. Grey italic text marks parts of an entry that are not written yet.</p>
+  </header>
+
+  <main>
+    <h2 class="sect">Entries <span id="count">0 of 7 written</span></h2>
+    <ol class="toc" id="toc"></ol>
+
+    <div id="entries"></div>
+
+    <section class="endblock" id="sources">
+      <h2>Sources and tools</h2>
+      <ul>
+        <li><a href="https://github.com/Norbyte/bg3se">Baldur's Gate 3 Script Extender</a> by Norbyte, including its API documentation</li>
+        <li>BG3 Mod Manager by LaughingLeader, for installing and packing the mod</li>
+        <li><a href="https://wiki.bg3.community">BG3 community wiki</a>, for the Script Extender tutorials</li>
+        <li>The Osiris event and function definitions (Osi.Events.lua) by LaughingLeader, and the "Osiris Functions" list by Liareth</li>
+        <li><a href="https://bg3.wiki/wiki/Status_properties">bg3.wiki, Status properties</a> and <a href="https://bg3.wiki/wiki/Conditions">Conditions</a></li>
+        <li>Brawl, a real-time-with-pause mod for Baldur's Gate 3 on Nexus Mods</li>
+      </ul>
+    </section>
+
+    <section class="endblock" id="method">
+      <h2>How I worked</h2>
+      <p>I used Claude, an AI assistant, as a guide while learning the Script Extender, and to draft the entries after the first one from my experiment notes and console output. I ran every experiment, collected the output, and made the design decisions myself.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var ORDER = ['goal', 'tried', 'happened', 'observed', 'suspected', 'next'];
+  var LABELS = { goal: 'Goal', tried: 'What I tried', happened: 'What happened', observed: 'Observed', suspected: 'Suspected', next: 'Next step' };
+  var STATUS = { todo: 'To write', draft: 'Draft', done: 'Written' };
+
+  // Each entry has two sets of fields:
+  //   body = your finished text (a string, or an array of strings for a bullet list). It shows as normal text.
+  //   hint = a grey italic prompt that shows only where `body` is empty. Leave a hint empty to hide that row.
+  // Set status to 'draft' while writing and 'done' when finished.
+  // figure = an optional image shown under one field: { field, src, alt, caption }.
+  var ENTRIES = [
+    { id: 'concept', title: 'The concept and the research link', date: 'Week 1', status: 'draft',
+      body: {
+        goal: "The reactive input mod gives the player the chance to change the outcome of an enemy attack by parrying or dodging. Baldur's Gate 3 attack animations vary in length and are not built for reactive inputs, so the mod pauses the enemy's attack and shows a black bar with a green part and two yellow parts while a line moves from right to left, indicating the dodge-parry window. The player has to react and press a button while the line is on green to parry, or on yellow to dodge. This mod will help me compare two versions of the same game, eliminating other factors that may affect flow, such as graphic styles, feedback and rewards.",
+        tried: "I'm going to try a fixed window for dodge and parry, mainly because the animations in this game are not built for reactive combat. Also, I can control the challenge by adjusting the window's duration.",
+        observed: "I observed that many research experiments that compare flow between turn-based and real-time games compare different games. First, many other things can affect flow, as I mentioned earlier. Second, most of the studies compared both ends of the spectrum, real-time and turn-based. I couldn't find any research studying what happens with reactive turn-based combat.",
+        suspected: "I suspect that players who strongly prefer turn-based combat will be thrown out of their flow channel towards anxiety as the challenge level increases. For players who prefer real-time combat, this mod may add a challenge that felt missing from turn-based games.",
+        next: "The first technical question: can an attack be held?"
+      },
+      figure: {
+        field: 'observed',
+        src: 'Screenshots/flow-channel.png',
+        alt: "Diagram of the flow channel, with skill on the horizontal axis and challenge on the vertical axis. A diagonal band labelled flow channel runs between anxiety above it and boredom below it, and apathy sits in the low-skill, low-challenge corner.",
+        caption: "Figure 1. The flow channel, with challenge plotted against skill."
+      },
+      hint: {
+        goal: "What the reactive input mod does, and why it is your research instrument.",
+        tried: "The fixed window, and why timing it to enemy animations was rejected.",
+        happened: "",
+        observed: "What you found in the research, and where it comes from.",
+        suspected: "What you assume about flow and challenge that you still need to test.",
+        next: "The first technical question: can an attack be held?" } },
+    { id: 'setup', title: 'Setup and the server/client model', date: 'Week 1', status: 'draft',
+      body: {
+        goal: "Get a Script Extender mod running and learn how its server and client sides work. I come from C# and Unity and had no Lua or client/server experience.",
+        tried: "I installed Script Extender and BG3 Mod Manager, packed a small mod called MySEMod, and followed the community wiki tutorials. I used the Script Extender console to read what my scripts print.",
+        happened: "The mod loaded and the console printed my load message. At first everything I wrote ran once, the moment the save started loading, because top-level code only runs then.",
+        observed: [
+          "Top-level code runs once, while the save loads. To react during play I have to register a listener, which the game calls later.",
+          "The server and the client load separate scripts (BootstrapServer.lua and BootstrapClient.lua), and the console shows each one loading. The key-input event exists only on the client: subscribing to it from the server script printed \"Attempted to subscribe to nonexistent event: KeyInput\".",
+          "The Script Extender documentation says the server and the client run separate Lua states, and recommends NetChannel for messages between them."
+        ],
+        suspected: [
+          "Single-player seems to run a server script and a client script side by side on my machine, since both load in the console. I haven't confirmed in the Script Extender documentation how this works."
+        ],
+        next: "Listen to combat events."
+      },
+      hint: {
+        goal: "Get a Script Extender mod running and learn the server/client split.",
+        tried: "Packing the mod, the bootstrap scripts, the SE console.",
+        happened: "Your first load message and the bootstrap script lines.",
+        observed: "Top-level code runs once, listeners react later, and the key-input event exists only on the client.",
+        suspected: "Anything you assume about how single-player runs the server and the client.",
+        next: "Listen to combat events." } },
+    { id: 'events', title: 'Mapping the combat events', date: 'Week 2', status: 'draft',
+      body: {
+        goal: "Find which events fire around an enemy attack, and in what order, to see where a mod could step in.",
+        tried: "I wrote a small logging helper, ListenTo, that registers a listener and prints each event's parameters. I used it on EnteredCombat, TurnStarted, StartAttack and AttackedBy, then started fights and read the console next to the combat log.",
+        happened: "For an enemy attack the console showed the same order every time: TurnStarted, then StartAttack, then one or more AttackedBy events. The damage numbers in AttackedBy matched the combat log, for example 7 piercing and 4 thunder damage from one Thunderous Smite.",
+        observed: [
+          "EnteredCombat gives the object and the combat ID. It fires for every object that joins a combat, including camp torches, a chest and a firebowl, not only creatures.",
+          "StartAttack has four parameters: the defender, the attacker's owner, the attacker and an action ID.",
+          "AttackedBy has seven parameters, including the damage type and amount. One attack produces several AttackedBy rows: one for a condition such as Prone, one per damage type, and a closing row with 0 damage. They share the same action ID.",
+          "AttackedBy already contains the damage amounts, even when I listen to it as \"before\", so it is too late to stop the hit there."
+        ],
+        suspected: [
+          "I haven't checked whether HP has already dropped when AttackedBy fires, or how much time passes between StartAttack and the damage.",
+          "I haven't tested whether StartAttack fires for spells, ranged attacks or opportunity attacks.",
+          "I read that Script Extender may have events that can prevent a damage effect before it applies, but I haven't confirmed that."
+        ],
+        next: "Look for something that can hold an attack, using StartAttack as the moment to do it."
+      },
+      hint: {
+        goal: "Find which events fire around an enemy attack, and in what order.",
+        tried: "A logging helper on EnteredCombat, TurnStarted, StartAttack and AttackedBy.",
+        happened: "Console output next to the combat log.",
+        observed: "Event order, their parameters, and one attack producing several AttackedBy rows.",
+        suspected: "Whether HP has dropped when AttackedBy fires, and how long StartAttack comes before the damage.",
+        next: "Look for something that can hold an attack." } },
+    { id: 'pause', title: 'Pausing combat', date: 'Week 2', status: 'draft',
+      body: {
+        goal: "Hold the enemy's attack long enough for the player to react.",
+        tried: "I found Osi.PauseCombat in the Osiris definitions and called it from a StartAttack listener, then called Osi.ResumeCombat on a timer. I also considered running the bar during the enemy's animation without pausing, but animation lengths vary too much for a fixed window, so I dropped that idea.",
+        happened: "Pausing did not freeze the game. The animations kept running and the attack mostly did not happen. With a very short pause (100 ms), the enemy tried to attack several times without landing it, and then the next enemy's turn began. When combat resumed, the enemy started the attack again from the beginning, so StartAttack fired again and my code paused again each time. A counter that allows one pause per enemy turn, reset when the turn starts, fixed this: the attempt after the pause goes through.",
+        observed: [
+          "PauseCombat does not freeze the world. Animations kept playing.",
+          "While paused, the attack mostly did not happen. It rarely did, and then its animation was visible.",
+          "After a resume the enemy restarts the attack, so StartAttack fires again.",
+          "With one pause per enemy turn, the attempt after the pause goes through.",
+          "The player cannot move during the pause, because it is the enemy's turn.",
+          "Community sources say Baldur's Gate 3 has no native pause. The mod Brawl (real-time with pause) temporarily changes the game state, and its page says actions started during its pause cannot be cancelled."
+        ],
+        suspected: [
+          "I think PauseCombat cancels the pending attack instead of freezing it, and the AI then retries. This fits everything I saw, but I haven't found documentation for it.",
+          "I haven't tested multiattacks, opportunity attacks or spells, or how long the AI keeps retrying.",
+          "The player sees a swing start and get cancelled before the real attack. This visible repeat may affect how clear the feedback is, which matters for flow."
+        ],
+        next: "Replace the timer with the player's key press."
+      },
+      hint: {
+        goal: "Hold the enemy's attack long enough for a dodge window.",
+        tried: "PauseCombat from a StartAttack listener, then ResumeCombat on a timer.",
+        happened: "The attack is cancelled, the AI retries, and StartAttack fires again.",
+        observed: "No freeze, the retry, and how one pause per turn fixes the loop.",
+        suspected: "That PauseCombat cancels the pending action, and how it behaves for multiattacks and spells.",
+        next: "Replace the timer with the player's key press." } },
+    { id: 'input', title: 'Input and the dodge window', date: 'Week 2', status: 'draft',
+      body: {
+        goal: "Let a key press end the pause, but only while the dodge window is open.",
+        tried: "I subscribed to the client's key-input event and sent a message to the server through a NetChannel when Space was pressed. The server tells the client when the window opens and closes, the client only sends Space while it is open, and the server ignores any press outside the window.",
+        happened: "Pressing Space during a pause sent the message and the server resumed combat. With a 2-second timeout the pause had already ended before I pressed Space, so the window length is a value I need to set deliberately.",
+        observed: [
+          "The key event exists only on the client. Its fields include Event (\"KeyDown\" or \"KeyUp\"), Key (\"SPACE\"), Repeat and Modifiers, plus PreventAction and StopPropagation functions.",
+          "Each press gives a KeyDown and a KeyUp, so my check uses KeyDown, ignores Repeat and tests that Key is SPACE.",
+          "Creating the same channel name twice in one Lua state fails with an \"already registered\" error.",
+          "The server has the final say: it ignores a press when the window is not open, even if the client sends one.",
+          "The Script Extender documentation says WaitForRealtime uses the real clock while WaitFor uses the game clock, and I read that the server ticks about every 33 ms. For a timing bar I should judge the key press on the client with a real-time clock."
+        ],
+        suspected: [
+          "I haven't checked whether Space already does something in the game during the window. The key event has PreventAction, which may help, but I haven't tried it.",
+          "I haven't built the bar yet, so I don't know how accurately the client can judge the green and yellow parts."
+        ],
+        next: "Draw the bar and apply the parry or dodge to the attack."
+      },
+      hint: {
+        goal: "Let a key press end the pause, but only while the window is open.",
+        tried: "A client key event, messages in both directions, and open/close broadcasts.",
+        happened: "The paused, pressed and resumed lines in order.",
+        observed: "The key event's fields, and that one channel name can be created once per Lua state.",
+        suspected: "Whether Space clashes with a default binding.",
+        next: "Draw the bar." } },
+    { id: 'bugs', title: 'Bugs and lessons', date: 'Week 2', status: 'draft',
+      body: {
+        goal: "Debug a language and an engine I did not know.",
+        tried: "I read each console error, found the line it pointed to, and fixed it. Later I reorganised the server script into a Config table, a State table, helper functions, handlers and one block at the bottom where everything is registered.",
+        happened: [
+          "WaitForRealTime was a nil value. The function is spelled WaitForRealtime. Lua is case-sensitive, and a missing field is just nil.",
+          "KeyInput did not exist and the channel was already registered. Client code appears to have been in the server file, so the same channel was created twice. I moved it to BootstrapClient.lua.",
+          "ResumePausedCombat was a nil global. I had registered the handler above the local function it calls, and a local only exists from the line where it is declared.",
+          "The timeout fired during the next pause. An old timer kept running after its pause ended. Each pause now has an ID, and a timer only acts if its ID is still the current one.",
+          "\"String expected for argument 2, got nil\" in ResumeCombat. A state field was spelled pauseCombat in one place and pausedCombat in another. Missing table fields return nil without an error.",
+          "LOG was a nil value. The helper is called Log.",
+          "A key press outside the window could set the dodge flag. I found this when reviewing the code, not in the console, and made the server check the window first."
+        ],
+        observed: [
+          "Most of my errors were small typos that failed silently, or only when that line ran. A compiled language like C# would have caught them earlier.",
+          "Defining functions first and registering listeners last, in one block, avoids the ordering error."
+        ],
+        suspected: [
+          "There are probably bugs I haven't found yet, especially for multiattacks, opportunity attacks and spells, which I haven't tested."
+        ],
+        next: "Set up a Lua language server in VS Code, which underlines undefined names like LOG before I run the game."
+      },
+      hint: {
+        goal: "Show how you debugged a language and an engine you did not know.",
+        tried: "Pick two or three errors that taught you something.",
+        happened: "The console error next to the fixed line.",
+        observed: "Silent typos, definition order, stale timers.",
+        suspected: "Bugs you may not have found yet.",
+        next: "Set up a Lua language server." } },
+    { id: 'decision', title: 'What a successful parry should do', date: '', status: 'draft',
+      body: {
+        goal: "Decide what a successful parry should do to the attack.",
+        tried: "I haven't built this yet. I compared three options: raising the defender's AC briefly, giving the defender an invulnerability status, or cancelling the enemy's retries so the attack never lands.",
+        happened: "Not tested yet. My plan was to start with a temporary AC boost on the defender.",
+        observed: [
+          "A higher AC can't guarantee no damage, because a natural 20 hits whatever the AC. This is a standard D&D rule that I still need to confirm for BG3.",
+          "The bg3.wiki lists an IsInvulnerable status property, which stops creatures with it from taking damage.",
+          "Custom statuses are defined in data files (Status_BOOST.txt), not in Lua."
+        ],
+        suspected: [
+          "A status has to be applied before combat resumes, so it is in place when the enemy retries the attack. I haven't tested this.",
+          "An AC boost only improves the player's odds, while invulnerability or cancelling the retries guarantees no damage. This may change how clearly players feel their timing mattered, and so their flow.",
+          "Cancelling the retries would show several cancelled swings on screen, which could confuse the feedback."
+        ],
+        next: "Pick one option and test it. Decide whether a successful parry should guarantee no damage or only improve the player's odds."
+      },
+      hint: {
+        goal: "Decide what a successful parry does to the attack.",
+        tried: "Compare an AC boost, an invulnerability status and cancelling the retries.",
+        happened: "Fill this in after you test your first option.",
+        observed: "What each option guarantees, from tests or sources.",
+        suspected: "How each option changes the feedback players get, and so their flow.",
+        next: "Pick one and test it." } }
+  ];
+
+  function node(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function pill(status) {
+    return node('span', 'pill' + (status === 'todo' ? '' : ' ' + status), STATUS[status]);
+  }
+  function hasText(v) {
+    return !!v && v.length > 0;
+  }
+  function figure(f) {
+    var fig = node('figure', 'fig');
+    var img = node('img');
+    img.src = f.src;
+    img.alt = f.alt;
+    img.width = 805;
+    img.height = 660;
+    fig.appendChild(img);
+    fig.appendChild(node('figcaption', null, f.caption));
+    return fig;
+  }
+
+  var toc = document.getElementById('toc');
+  var root = document.getElementById('entries');
+  var written = 0;
+
+  ENTRIES.forEach(function (en, i) {
+    var num = String(i + 1);
+    if (en.status === 'done') written++;
+
+    var li = node('li');
+    var a = node('a');
+    a.href = '#' + en.id;
+    a.appendChild(node('span', 'n', num));
+    a.appendChild(node('span', 't', en.title));
+    li.appendChild(a);
+    li.appendChild(pill(en.status));
+    toc.appendChild(li);
+
+    var art = node('article', 'entry');
+    art.id = en.id;
+    var head = node('header', 'ehead');
+    head.appendChild(node('span', 'n', num));
+    head.appendChild(node('h2', null, en.title));
+    head.appendChild(pill(en.status));
+    art.appendChild(head);
+
+    var meta = node('p', 'meta' + (en.date ? '' : ' ph'), en.date || 'Date to add');
+    art.appendChild(meta);
+
+    var dl = node('dl', 'fields');
+    ORDER.forEach(function (k) {
+      var v = en.body[k];
+      var h = en.hint[k];
+      if (!hasText(v) && !hasText(h)) return; // nothing to show for this field
+
+      var dt = node('dt');
+      if (k === 'observed' || k === 'suspected') dt.appendChild(node('span', 'tag ' + k, LABELS[k]));
+      else dt.textContent = LABELS[k];
+      var dd = node('dd');
+      if (hasText(v)) {
+        if (Array.isArray(v)) {
+          var ul = node('ul');
+          v.forEach(function (item) { ul.appendChild(node('li', null, item)); });
+          dd.appendChild(ul);
+        } else {
+          dd.appendChild(node('p', null, v));
+        }
+      } else {
+        dd.className = 'ph';
+        dd.appendChild(node('p', null, h));
+      }
+      if (en.figure && en.figure.field === k) dd.appendChild(figure(en.figure));
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    });
+    art.appendChild(dl);
+    root.appendChild(art);
+  });
+
+  document.getElementById('count').textContent = written + ' of ' + ENTRIES.length + ' written';
+})();
+</script>
+
+</body></html>
