@@ -1,0 +1,8 @@
+new entry "PARTIAL_DODGE"
+type "StatusData"
+data "StatusType" "BOOST"
+data "DisplayName" "hb5d881e5g9da3g47e5g811cge80da6f7372d;2"
+data "Description" "h58a9aa10gbb13g4fd2gbe98gab549796136e;3"
+data "Icon" "Spell_Abjuration_WardingBond"
+data "Boosts" "Resistance(All, Resistant);AC(-100)"
+data "StackId" "PARTIAL_DODGE"

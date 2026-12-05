@@ -11,9 +11,10 @@ local Config = {
     TIMEOUT_MS              = 5000,    -- How long before the dodge window expires
     PAUSES_PER_TURN         = 1,        -- How many pauses the player gets per turn (he can only dodge one attack)
     DEBUG                   = true,      -- Set to false to silence all the log lines
-    INVULNERABLE_STATUS     = "INVULNERABLE",
-    DODGE_STATUS            = "PATIENT_DEFENCE",
-    PARRY_PASSIVE           = "Parry"
+    PERFECT_DODGE           = "INVULNERABLE",
+    PARTIAL_DODGE           = "PARTIAL_DODGE",
+    BLUDGEONING_RESILIENCE  = "FIENDISH_RESILIENCE_BLUDGEONING",
+    SLASHING_RESILIENCE     = "FIENDISH_RESILIENCE_SLASHING"
 }
 
 ---------------------------------------------------------------------------
@@ -108,12 +109,10 @@ local function OnTurnStarted()
 end
 
 local function OnTurnEnded()
-    if Osi.HasAppliedStatus(State.defender, Config.DODGE_STATUS) then
-        Osi.RemoveStatus(State.defender, Config.DODGE_STATUS)
+    if not State.defender then return end -- no attack has happened yet
+    if Osi.HasAppliedStatus(State.defender, Config.PARTIAL_DODGE) then
+        Osi.RemoveStatus(State.defender, Config.PARTIAL_DODGE)
     end
-    --[[if(Osi.HasPassive(State.defender, Config.PARRY_PASSIVE)) then
-        Osi.RemovePassive(State.defender, Config.PARRY_PASSIVE)
-    end]]--
 end
 
 local function OnEnteredCombat(object, combatGUID)
@@ -134,8 +133,7 @@ end
 local function OnDodgedPressed()
     if not State.waitForButton then return end -- ignore presses outside of the window
     Log("Successfuly dodge the attack")
-    Osi.ApplyStatus(State.defender,Config.DODGE_STATUS,-1)
-    --Osi.AddPassive(State.defender, Config.PARRY_PASSIVE)
+    Osi.ApplyStatus(State.defender,Config.PARTIAL_DODGE,-1)
     ResumePausedCombat("Dodged")
 end
 
