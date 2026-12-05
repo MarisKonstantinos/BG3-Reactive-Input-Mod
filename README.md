@@ -1,4 +1,4 @@
-# Building a parry-dodge mod for Baldur's Gate 3
+
 
 Notes from modding BG3's turn-based combat: what I tried, what I observed, and what I still only suspect.
 
@@ -253,6 +253,45 @@ Not tested yet. My plan was to start with a temporary AC boost on the defender.
 
 Pick one option and test it. Decide whether a successful parry should guarantee no damage or only improve the player's odds.
 
+## 8. Partial-Dodge/Full-Dodge mechanic descision
+
+_Draft_
+
+**Goal**
+
+What a perfect and good reaction should do
+
+**What I tried**
+
+I mainly compared two options for giving the player an effect: passives and statuses. Passives worked, but they don't give the player any visual feedback on what's going on, so I'm moving forward with statuses. I also tried to create my own custom status based on the original ones, but the game ended up applying the original to the player. Maybe it has something to do with the Stack ID.
+
+**What happened**
+
+Raising the player's AC didn't cut it, since a critical 20 still lands the attack. Passives didn't cut it either, since there was no visual feedback. Applying a status is the way to go, since the player can see text and animations on the screen.
+
+**Observed**
+
+- Raising AC is not good enough to dodge an attack.
+- Applying Passives gives no visual feedback.
+- Applying Statuses gives visual feedback.
+- The "anatomy" of Statuses
+  - Statuses have Stack IDs, so statuses with the same Stack ID cannot be applied at the same time.
+  - The most important part of a status is "Boosts", which holds the functions that define what exactly the status can do.
+- The Invulnerable status is good for a perfect dodge.
+- The BG3 modding community helped me find the Warding Bond status. It halves the damage of an attack, but it also gives a +1 bonus to AC and saving throws, so the enemy attack can still miss.
+- Resilience statuses were also working but there's a status for each type of damage and you can't apply more than one of them as they share the same stack ID
+
+<img width="980" height="241" alt="image" src="https://github.com/user-attachments/assets/74e37e1a-3225-4d51-9ffa-173e3741a0b5" /> Status "anatomy"
+
+**Suspected**
+
+- I have to modify the Warding Bond status so it fits my needs.
+- I could stack multiple statuses to counter Warding Bond's AC and saving throw bonus, but I'm not sure about Stack IDs and how exactly they work yet.
+
+**Next step**
+
+Try to create a custom status, and if that doesn't work, apply another status to counter Warding Bond's bonus.
+
 ## Sources and tools
 
 - [Baldur's Gate 3 Script Extender](https://github.com/Norbyte/bg3se) by Norbyte, including its API documentation
@@ -261,6 +300,7 @@ Pick one option and test it. Decide whether a successful parry should guarantee 
 - The Osiris event and function definitions (Osi.Events.lua) by LaughingLeader, and the "Osiris Functions" list by Liareth
 - [bg3.wiki, Status properties](https://bg3.wiki/wiki/Status_properties) and [Conditions](https://bg3.wiki/wiki/Conditions)
 - Brawl, a real-time-with-pause mod for Baldur's Gate 3 on Nexus Mods
+- [BG3 Search Engine] (https://bg3.norbyte.dev/search) by Norbyte, for searching the game files
 
 ## How I worked
 
