@@ -7,14 +7,14 @@ print("My SE mod is loaded successfully! Github files work flawlesly.")
 ---------------------------------------------------------------------------
 -- CONFIG
 ---------------------------------------------------------------------------
+local BAR_MS = 1500 --This is to sync server and client because they have a few frames of difference.
 local Config = {
-    TIMEOUT_MS              = 5000,    -- How long before the dodge window expires
+    TIMEOUT_MS              = BAR_MS + 500,    -- Add a small offset because client moves a few frames later.
     PAUSES_PER_TURN         = 1,        -- How many pauses the player gets per turn (he can only dodge one attack)
     DEBUG                   = true,      -- Set to false to silence all the log lines
     PERFECT_DODGE           = "INVULNERABLE",
-    PARTIAL_DODGE           = "PARTIAL_DODGE",
-    BLUDGEONING_RESILIENCE  = "FIENDISH_RESILIENCE_BLUDGEONING",
-    SLASHING_RESILIENCE     = "FIENDISH_RESILIENCE_SLASHING"
+    GOOD_DODGE              = "GOOD_DODGE",
+    MISSED_DODGE            = "MISS_DODGE"
 }
 
 ---------------------------------------------------------------------------
@@ -26,7 +26,7 @@ local State = {
     pausesLeft      = Config.PAUSES_PER_TURN,   -- Counter to check how many times we paused each turn. Also, reset it each turn starts
     pauseID         = 0,                        -- Hold specific ID for every attack so we don't unfreeze other attacks
     waitForButton   = false,                    -- Boolean to check if the dodge window is open aka waiting for input
-    dodgedAttack    = false,                     -- If the player successfully parried the attack
+    dodgedAttack    = "miss",                     -- If the player successfully parried the attack
     defender        = nil
 }
 
@@ -57,7 +57,7 @@ end
 -- Tells the client when the dodge window is open so SPACE only counts while the window is open. 
 --@param _open boolean
 local function DodgeWindowControl(_open)
-    DodgeWindow:Broadcast({open = _open})
+    DodgeWindow:Broadcast({open = _open, duration = BAR_MS})
 end
 
 ---------------------------------------------------------------------------
@@ -110,8 +110,15 @@ end
 
 local function OnTurnEnded()
     if not State.defender then return end -- no attack has happened yet
-    if Osi.HasAppliedStatus(State.defender, Config.PARTIAL_DODGE) then
-        Osi.RemoveStatus(State.defender, Config.PARTIAL_DODGE)
+
+    if Osi.HasAppliedStatus(State.defender, Config.GOOD_DODGE) then
+        Osi.RemoveStatus(State.defender, Config.GOOD_DODGE)
+    end
+    if Osi.HasAppliedStatus(State.defender, Config.PERFECT_DODGE) then
+        Osi.RemoveStatus(State.defender, Config.PERFECT_DODGE)
+    end
+    if Osi.HasAppliedStatus(State.defender, Config.MISSED_DODGE) then
+        Osi.RemoveStatus(State.defender, Config.MISSED_DODGE)
     end
 end
 
@@ -130,11 +137,19 @@ local function OnStartAttack(defender, AttackOwner, attacker, actionId)
 end
 
 -- The client says the dodge key was pressed
-local function OnDodgedPressed()
+local function OnDodgedPressed(data)
     if not State.waitForButton then return end -- ignore presses outside of the window
-    Log("Successfuly dodge the attack")
-    Osi.ApplyStatus(State.defender,Config.PARTIAL_DODGE,-1)
-    ResumePausedCombat("Dodged")
+    --Log("Tier received: ", tostring(data and data.tier))
+    if(data.tier == "good") then
+        Osi.ApplyStatus(State.defender, Config.GOOD_DODGE,  -1)
+        ResumePausedCombat("Good dodge")
+    elseif(data.tier == "perfect") then
+        Osi.ApplyStatus(State.defender, Config.PERFECT_DODGE, -1)
+        ResumePausedCombat("Perfect Dodge")
+    else
+        Osi.ApplyStatus(State.defender, Config.MISSED_DODGE, -1)
+        ResumePausedCombat("miss")
+    end
 end
 
 -- Emergency exit: type !resume in the SE console.
