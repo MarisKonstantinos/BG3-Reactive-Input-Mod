@@ -9,7 +9,7 @@ print("My SE mod is loaded successfully! Github files work flawlesly.")
 ---------------------------------------------------------------------------
 local BAR_MS = 1500 --This is to sync server and client because they have a few frames of difference.
 local Config = {
-    TIMEOUT_MS              = BAR_MS + 500,    -- Add a small offset because client moves a few frames later.
+    TIMEOUT_MS              = BAR_MS + 250,    -- Add a small offset because client moves a few frames later.
     PAUSES_PER_TURN         = 1,        -- How many pauses the player gets per turn (he can only dodge one attack)
     DEBUG                   = true,      -- Set to false to silence all the log lines
     PERFECT_DODGE           = "INVULNERABLE",
@@ -128,6 +128,7 @@ end
 
 -- Start Attack fires for enemy attacks (and again when the AI retries a paused one)
 local function OnStartAttack(defender, AttackOwner, attacker, actionId)
+    if Osi.IsPlayer(defender) ~= 1 then return end
     Log("Attack started.")
     if not State.activeCombat then return end
     if State.pausesLeft > 0 then
