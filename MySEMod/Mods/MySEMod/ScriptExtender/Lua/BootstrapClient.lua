@@ -14,16 +14,14 @@ local HOLD_MS = 400        -- how long the result stays visible
 local holdToken = 0        -- stops an old timer from closing a newer bar
 
 -- All values are fractions of the bar width, measured from the left
-local CENTER   = 0.35   -- where the middle of the green zone sits
+--local CENTER   = 0.35   -- where the middle of the green zone sits
 local GREEN_W  = 0.08   -- width of the green zone (the hard one)
 local YELLOW_W = 0.10   -- width of yellow zone
 
-local ZONES = {
-    { from = CENTER - GREEN_W / 2, to = CENTER + GREEN_W / 2,
-      tier = "perfect", color = GREEN },
-    { from = CENTER + GREEN_W / 2, to = CENTER + GREEN_W / 2 + YELLOW_W,
-      tier = "good", color = YELLOW },
-}
+local MIN_X = 0.18   -- limits the left side
+local MAX_X = 0.80   -- limits the right side
+
+local ZONES, BASE = {}, {}   -- rebuilt by LayoutZones each time the bar opens
 --#endregion
 
 --#region Channels and state
@@ -58,8 +56,15 @@ local function Segment(index, width, color)
 end
 
 -- The zones plus the empty stretches between them, as {from, to, color}
-local BASE = {}
-do
+--local BASE = {}
+local function LayoutZones(center)
+    ZONES = {
+        { from = center - GREEN_W / 2, to = center + GREEN_W / 2,
+          tier = "perfect", color = GREEN },
+        { from = center + GREEN_W / 2, to = center + GREEN_W / 2 + YELLOW_W,
+          tier = "good", color = YELLOW },
+    }
+    BASE = {}
     local c = 0
     for _, z in ipairs(ZONES) do
         if z.from > c then BASE[#BASE + 1] = {c, z.from, TRACK} end
@@ -68,6 +73,16 @@ do
     end
     if c < 1 then BASE[#BASE + 1] = {c, 1, TRACK} end
 end
+
+--math.randomseed(math.floor(Ext.Timer.MonotonicTime()))   -- otherwise every game launch repeats the same sequence
+
+local function RandomizeZones()
+    local lo = MIN_X + GREEN_W / 2
+    local hi = MAX_X - GREEN_W / 2 - YELLOW_W
+    LayoutZones(lo + math.random() * (hi - lo))
+end
+
+RandomizeZones()   -- must run before SetLine(1) below
 
 -- Rebuilds the row with the line cut into it at position p (1.0 = right edge)
 local function BuildRow(p)
@@ -134,11 +149,12 @@ local function OnWindowOpen(data)
         windowOpen = true
         startedAt = Ext.Timer.MonotonicTime()
         durationMs = data.duration or DEFAULT_DURATION_MS
+        RandomizeZones()        -- new layout for every attack
         SetLine(1)
         PlaceWindow()
         win.Open = true
     else
-        if windowOpen then CloseWithHold() end   -- timeout case: no press happened
+        if windowOpen then CloseWithHold() end
     end
 end
 
@@ -157,7 +173,6 @@ Ext.Events.KeyInput:Subscribe(function(e)
         SetLine(p)                        -- draw the line exactly where you pressed
         local tier = TierAt(p)
         CloseWithHold()
-        ButtonChannel:SendToServer({tier = tier})
         ButtonChannel:SendToServer({tier = tier})
     end
 end)
