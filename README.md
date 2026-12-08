@@ -19,17 +19,19 @@ _Work in progress. New entries are added weekly._
 
 ## Entries
 
-1. [The concept and the research link](#1-the-concept-and-the-research-link) (Draft)
-2. [Setup and the server/client model](#2-setup-and-the-serverclient-model) (Draft)
-3. [Mapping the combat events](#3-mapping-the-combat-events) (Draft)
-4. [Pausing combat](#4-pausing-combat) (Draft)
-5. [Input and the dodge window](#5-input-and-the-dodge-window) (Draft)
-6. [Bugs and lessons](#6-bugs-and-lessons) (Draft)
-7. [What a successful parry should do](#7-what-a-successful-parry-should-do) (Draft)
+1. [The concept and the research link](#1-the-concept-and-the-research-link)
+2. [Setup and the server/client model](#2-setup-and-the-serverclient-model)
+3. [Mapping the combat events](#3-mapping-the-combat-events)
+4. [Pausing combat](#4-pausing-combat)
+5. [Input and the dodge window](#5-input-and-the-dodge-window)
+6. [Bugs and lessons](#6-bugs-and-lessons)
+7. [What a successful parry should do](#7-what-a-successful-parry-should-do)
+8. [Partial-Dodge/Full-Dodge mechanic descision](#8-partial-dodgefull-dodge-mechanic-descision)
+9. [Custom status and Bar UI](#9-custom-status-and-bar-ui)
 
 ## 1. The concept and the research link
 
-_Week 1 · Draft_
+_Week 1_
 
 **Goal**
 
@@ -57,7 +59,7 @@ The first technical question: can an attack be held?
 
 ## 2. Setup and the server/client model
 
-_Week 1 · Draft_
+_Week 1_
 
 **Goal**
 
@@ -87,7 +89,7 @@ Listen to combat events.
 
 ## 3. Mapping the combat events
 
-_Week 2 · Draft_
+_Week 2_
 
 **Goal**
 
@@ -120,7 +122,7 @@ Look for something that can hold an attack, using `StartAttack` as the moment to
 
 ## 4. Pausing combat
 
-_Week 2 · Draft_
+_Week 2_
 
 **Goal**
 
@@ -155,7 +157,7 @@ Replace the timer with the player's key press.
 
 ## 5. Input and the dodge window
 
-_Week 2 · Draft_
+_Week 2_
 
 **Goal**
 
@@ -188,7 +190,7 @@ Draw the bar and apply the parry or dodge to the attack.
 
 ## 6. Bugs and lessons
 
-_Week 2 · Draft_
+_Week 2_
 
 **Goal**
 
@@ -223,7 +225,7 @@ Set up a Lua language server in VS Code, which underlines undefined names like L
 
 ## 7. What a successful parry should do
 
-_Draft_
+_Week 4_
 
 **Goal**
 
@@ -255,7 +257,7 @@ Pick one option and test it. Decide whether a successful parry should guarantee 
 
 ## 8. Partial-Dodge/Full-Dodge mechanic descision
 
-_Draft_
+_Week 4_
 
 **Goal**
 
@@ -281,7 +283,9 @@ Raising the player's AC didn't cut it, since a critical 20 still lands the attac
 - The BG3 modding community helped me find the Warding Bond status. It halves the damage of an attack, but it also gives a +1 bonus to AC and saving throws, so the enemy attack can still miss.
 - Resilience statuses were also working but there's a status for each type of damage and you can't apply more than one of them as they share the same stack ID
 
-<img width="980" height="241" alt="image" src="https://github.com/user-attachments/assets/74e37e1a-3225-4d51-9ffa-173e3741a0b5" /> Status "anatomy"
+<img width="980" height="241" alt="image" src="https://github.com/user-attachments/assets/74e37e1a-3225-4d51-9ffa-173e3741a0b5" /> 
+
+_Figure 2. Status "anatomy"._
 
 **Suspected**
 
@@ -292,6 +296,36 @@ Raising the player's AC didn't cut it, since a critical 20 still lands the attac
 
 Try to create a custom status, and if that doesn't work, apply another status to counter Warding Bond's bonus.
 
+## 9. Custom status and Bar UI
+
+_Week 5_
+
+**Goal**
+
+1) Create custom statuses to be applied when perfect dodge, good (partial) dodge, missed dodge.
+2) Create a basic UI with a bar.
+
+**What I tried**
+
+I started by changing the StackID of my custom status and adding different Boosts to the custom statuses, to see how each combination behaved in-game. I then added a UI bar for the dodge window, using the [ExtIdeHelpers.lua file from Norbyte's BG3SE repository](https://github.com/Norbyte/bg3se/blob/main/BG3Extender/IdeHelpers/ExtIdeHelpers.lua) as a reference for the available API. Finally, I connected the server and client sides: the client shows and hides the bar, and the server applies the correct status until the turn ends.
+
+**What happened**
+
+The custom statuses now work. They inherit values such as icons and boosts from the original statuses, and I only changed the StackID name and the boosts. The UI bar appears when the dodge window opens and closes when the player gives an input or the window times out. The server sends the duration of the window to the client, and the client sends back the tier of the dodge (missed, good or perfect). The server then applies the matching status for that tier.
+
+**Observed**
+
+To get a partial dodge I defined my own status, PARTIAL_DODGE, with its own stack ID and the boosts Resistance(All, Resistant) and AC(-100). It halves incoming damage and makes the attack always hit, and it worked reliably in game. Its display name and description, however, still appear as "not found" despite a correctly converted localization file, so this remains an open issue. The UI was built with the Script Extender's IMGUI library, which offers windows, buttons and progress bars but no drawing primitives. I developed it iteratively with Claude, which helped me find the right library calls, while I tested every step in game. The timing bar is therefore a row of coloured segments that is rebuilt every frame, with a thin white segment standing in for the moving line. This was a workaround for the missing drawing tools, not a deliberate design choice.
+
+**Suspected**
+
+I suspect that the "not found" text on PARTIAL_DODGE comes from a mismatch between the handle or version in the status file and the localization file, or from the game loading a different copy of the mod's pak. I plan to test this by using a vanilla handle on the status to see whether the text resolves. Finally, the bar currently interrupts only basic attacks, and I may keep it that way. I suspect that interrupting every enemy action, spells included, could break the pacing and cause fatigue over a long fight.
+
+**Next step**
+
+Fix description and display naming of custom statuses.
+Check if it's possible to change the UI design.
+
 ## Sources and tools
 
 - [Baldur's Gate 3 Script Extender](https://github.com/Norbyte/bg3se) by Norbyte, including its API documentation
@@ -301,7 +335,8 @@ Try to create a custom status, and if that doesn't work, apply another status to
 - [bg3.wiki, Status properties](https://bg3.wiki/wiki/Status_properties) and [Conditions](https://bg3.wiki/wiki/Conditions)
 - Brawl, a real-time-with-pause mod for Baldur's Gate 3 on Nexus Mods
 - [BG3 Search Engine] (https://bg3.norbyte.dev/search) by Norbyte, for searching the game files
+- [bg3se/BG3Extender/IdeHelpers/ExtIdeHelpers.lua] (https://github.com/Norbyte/bg3se/blob/main/BG3Extender/IdeHelpers/ExtIdeHelpers.lua) by Norbyte.
 
 ## How I worked
 
-I used Claude, an AI assistant, as a guide while learning the Script Extender, and to draft the entries after the first one from my experiment notes and console output. I ran every experiment, collected the output, and made the design decisions myself.
+I used Claude, as a guide while learning the Script Extender, and to draft the entries after the first one from my experiment notes and console output. I ran every experiment, collected the output, and made the design decisions myself.
