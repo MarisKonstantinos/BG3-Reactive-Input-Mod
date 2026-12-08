@@ -10,14 +10,15 @@ local WHITE  = {1, 1, 1, 1}
 local DEFAULT_DURATION_MS = 3000
 local PER_MS = 1   -- CALIBRATE: Ext.Timer.MonotonicTime() units per millisecond
 
+local HOLD_MS = 400        -- how long the result stays visible
+local holdToken = 0        -- stops an old timer from closing a newer bar
+
 -- All values are fractions of the bar width, measured from the left
 local CENTER   = 0.35   -- where the middle of the green zone sits
 local GREEN_W  = 0.08   -- width of the green zone (the hard one)
-local YELLOW_W = 0.10   -- width of EACH yellow zone
+local YELLOW_W = 0.10   -- width of yellow zone
 
 local ZONES = {
-    { from = CENTER - GREEN_W / 2 - YELLOW_W, to = CENTER - GREEN_W / 2,
-      tier = "good", color = YELLOW },
     { from = CENTER - GREEN_W / 2, to = CENTER + GREEN_W / 2,
       tier = "perfect", color = GREEN },
     { from = CENTER + GREEN_W / 2, to = CENTER + GREEN_W / 2 + YELLOW_W,
@@ -41,7 +42,7 @@ local win = Ext.IMGUI.NewWindow("Dodge")
 win.NoDecoration = true
 win.NoInputs = true
 win.NoFocusOnAppearing = true
-win:SetSize({BAR_W + 24, BAR_H + 24})
+win:SetSize({BAR_W + 24, BAR_H + 56})
 win:SetBgAlpha(0.4)
 win:SetStyle("ItemSpacing", 0, 0)
 win.Open = false
@@ -84,6 +85,13 @@ local function BuildRow(p)
     for i, piece in ipairs(pieces) do
         Segment(i, piece[2] - piece[1], piece[3])
     end
+
+    -- label under the bar
+    win:AddDummy(0, 6)
+    win:AddDummy(BAR_W / 2 - 24, 0)
+    local label = win:AddText("[ SPACE ]")
+    label.SameLine = true
+
 end
 
 local function SetLine(p) BuildRow(p) end
@@ -112,19 +120,28 @@ end
 
 --#region Handlers (register last)
 
+local function CloseWithHold()
+    windowOpen = false                      -- stops the Tick, so the line freezes
+    local token = holdToken
+    Ext.Timer.WaitForRealtime(HOLD_MS, function()
+        if token == holdToken then win.Open = false end
+    end)
+end
+
 local function OnWindowOpen(data)
-    windowOpen = data.open
     if data.open then
+        holdToken = holdToken + 1
+        windowOpen = true
         startedAt = Ext.Timer.MonotonicTime()
-        _P("Duration sent from server: " , data.duration)
         durationMs = data.duration or DEFAULT_DURATION_MS
         SetLine(1)
         PlaceWindow()
         win.Open = true
     else
-        win.Open = false
+        if windowOpen then CloseWithHold() end   -- timeout case: no press happened
     end
 end
+
 DodgeWindowChannel:SetHandler(OnWindowOpen)
 
 Ext.Events.Tick:Subscribe(function()
@@ -136,8 +153,11 @@ Ext.Events.KeyInput:Subscribe(function(e)
     if e.Event == "KeyDown" and e.Key == KEY and not e.Repeat then
         local tier = TierAt(LinePosition())   -- judge the press first
         _P("Dodge key pressed, tier: " .. tier)
-        windowOpen = false
-        win.Open = false
+        local p = LinePosition()
+        SetLine(p)                        -- draw the line exactly where you pressed
+        local tier = TierAt(p)
+        CloseWithHold()
+        ButtonChannel:SendToServer({tier = tier})
         ButtonChannel:SendToServer({tier = tier})
     end
 end)
